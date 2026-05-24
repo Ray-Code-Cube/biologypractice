@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>邊界科研：無脊椎動物分類系統 3.0 競速版</title>
+    <style>
+        /* CSS 高科技綠色系風格 */
+        :root {
+            --neon-green: #39ff14;
+            --dark-green: #052e16;
+            --bg-black: #0a0f0d;
+            --panel-bg: #111a16;
+            --text-gray: #a3b8cc;
+            --alert-red: #ff3333;
+        }
+
+        body {
+            background-color: var(--bg-black);
+            color: #ffffff;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 矩陣背景微特效 */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 3px 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background-color: var(--panel-bg);
+            border: 1px solid var(--neon-green);
+            box-shadow: 0 0 20px rgba(57, 255, 20, 0.2);
+            border-radius: 8px;
+            padding: 30px;
+            box-sizing: border-box;
+            text-align: center;
+            position: relative;
+        }
+
+        h1 {
+            color: var(--neon-green);
+            text-shadow: 0 0 10px rgba(57, 255, 20, 0.5);
+            margin-top: 0;
+            font-size: 24px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border-bottom: 1px solid rgba(57, 255, 20, 0.3);
+            padding-bottom: 15px;
+        }
+
+        /* 儀表板數據資訊 */
+        .stats-panel {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 25px;
+            font-size: 14px;
+            color: var(--text-gray);
+        }
+
+        .stat-box {
+            background: rgba(57, 255, 20, 0.05);
+            padding: 8px 15px;
+            border-radius: 4px;
+            border-left: 3px solid var(--neon-green);
+            min-width: 120px;
+        }
+
+        .stat-box span {
+            color: var(--neon-green);
+            font-weight: bold;
+        }
+
+        /* 新增功能：計時器與最高紀錄高亮外框 */
+        .timer-box {
+            border-left: 3px solid var(--neon-green);
+            transition: all 0.2s ease;
+        }
+        
+        /* 答錯加時閃紅燈特效 */
+        .timer-penalty {
+            border-left: 3px solid var(--alert-red) !important;
+            background: rgba(255, 51, 51, 0.15) !important;
+            box-shadow: 0 0 10px var(--alert-red);
+        }
+        .timer-penalty span {
+            color: var(--alert-red) !important;
+        }
+
+        /* 上方顯示生物名稱 */
+        .target-display {
+            background-color: rgba(0, 0, 0, 0.6);
+            border: 2px dashed var(--neon-green);
+            border-radius: 6px;
+            padding: 25px;
+            margin: 25px 0;
+            position: relative;
+        }
+
+        .target-label {
+            position: absolute;
+            top: -10px;
+            left: 20px;
+            background-color: var(--panel-bg);
+            padding: 0 10px;
+            font-size: 12px;
+            color: var(--neon-green);
+            letter-spacing: 1px;
+        }
+
+        #creature-name {
+            font-size: 42px;
+            font-weight: bold;
+            color: #ffffff;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.6);
+            margin: 0;
+            letter-spacing: 4px;
+        }
+
+        /* 日誌反饋系統 */
+        .feedback-panel {
+            background-color: rgba(0, 0, 0, 0.4);
+            border-radius: 4px;
+            margin: 15px 0;
+            padding: 10px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #feedback {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .success {
+            color: var(--neon-green);
+            text-shadow: 0 0 8px rgba(57, 255, 20, 0.4);
+        }
+
+        .danger {
+            color: var(--alert-red);
+            text-shadow: 0 0 8px rgba(255, 51, 51, 0.4);
+        }
+
+        /* 按鈕排列與最下排置中設計 */
+        .btn-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center; 
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        /* 顏色全部統一為高科技綠色系 */
+        .cyber-btn {
+            background-color: var(--dark-green);
+            color: #ffffff;
+            border: 1px solid var(--neon-green);
+            padding: 15px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.15s ease;
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 1px;
+            width: calc(33.33% - 10px); 
+            min-width: 230px; 
+            box-sizing: border-box;
+        }
+
+        .cyber-btn:hover {
+            background-color: var(--neon-green);
+            color: var(--bg-black);
+            box-shadow: 0 0 15px var(--neon-green);
+            font-weight: bold;
+        }
+
+        .cyber-btn:active {
+            transform: scale(0.97);
+        }
+
+        /* 結算光幕 */
+        .summary-overlay {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10, 15, 13, 0.95);
+            z-index: 10;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 8px;
+        }
+
+        .summary-overlay h2 {
+            color: var(--neon-green);
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .restart-btn {
+            background: transparent;
+            color: var(--neon-green);
+            border: 2px solid var(--neon-green);
+            padding: 12px 30px;
+            font-size: 18px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-weight: bold;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .restart-btn:hover {
+            background: var(--neon-green);
+            color: var(--bg-black);
+            box-shadow: 0 0 15px var(--neon-green);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>無脊椎動物生物分類判定系統 3.0</h1>
+
+        <div class="stats-panel">
+            <div class="stat-box">核心進度: <span id="current-index">1</span> / <span id="total-count">0</span></div>
+            <div class="stat-box">精準度: <span id="accuracy">100</span>%</div>
+            <div class="stat-box">Combo: <span id="combo">0</span></div>
+            <div class="stat-box timer-box" id="timer-display-box">執行時間: <span id="timer-clock">00:00.0</span></div>
+            <div class="stat-box" style="border-left: 3px solid #00f0ff;">最高紀錄: <span id="best-record" style="color: #00f0ff;">--:--.-</span></div>
+        </div>
+
+        <div class="target-display">
+            <div class="target-label">TARGET DEPLOYED / 待判定目標</div>
+            <p id="creature-name">系統初始化中...</p>
+        </div>
+
+        <div class="feedback-panel">
+            <div id="feedback"></div>
+        </div>
+
+        <div class="btn-container">
+            <button class="cyber-btn" onclick="checkAnswer('刺細胞動物門')">刺細胞動物門</button>
+            <button class="cyber-btn" onclick="checkAnswer('扁形動物門')">扁形動物門</button>
+            <button class="cyber-btn" onclick="checkAnswer('軟體動物門-腹足綱')">軟體動物門-腹足綱</button>
+            <button class="cyber-btn" onclick="checkAnswer('軟體動物門-斧足綱')">軟體動物門-斧足綱(雙殼綱)</button>
+            <button class="cyber-btn" onclick="checkAnswer('軟體動物門-頭足綱')">軟體動物門-頭足綱</button>
+            <button class="cyber-btn" onclick="checkAnswer('環節動物門')">環節動物門</button>
+            <button class="cyber-btn" onclick="checkAnswer('節肢動物門')">節肢動物門</button>
+            <button class="cyber-btn" onclick="checkAnswer('棘皮動物門')">棘皮動物門</button>
+        </div>
+
+        <div class="summary-overlay" id="summary">
+            <h2 id="summary-title">系統分析完成</h2>
+            <p id="final-score" style="font-size: 18px; color: var(--text-gray); line-height: 1.8;"></p>
+            <button class="restart-btn" onclick="resetGame()">重啟系統重新練習</button>
+        </div>
+    </div>
+
+    <script>
+        // 一字不漏導入表格內的所有舉例
+        const database = [
+            { name: "水母", group: "刺細胞動物門" }, { name: "海葵", group: "刺細胞動物門" }, { name: "水螅", group: "刺細胞動物門" }, { name: "珊瑚蟲", group: "刺細胞動物門" },
+            { name: "渦蟲", group: "扁形動物門" }, { name: "絛蟲", group: "扁形動物門" }, { name: "吸蟲", group: "扁形動物門" },
+            { name: "蝸牛", group: "軟體動物門-腹足綱" }, { name: "蛞蝓", group: "軟體動物門-腹足綱" }, { name: "螺", group: "軟體動物門-腹足綱" }, { name: "鮑魚", group: "軟體動物門-腹足綱" }, { name: "九孔", group: "軟體動物門-腹足綱" },
+            { name: "蛤蜊", group: "軟體動物門-斧足綱" }, { name: "牡蠣", group: "軟體動物門-斧足綱" }, { name: "海扇", group: "軟體動物門-斧足綱" }, { name: "貽貝", group: "軟體動物門-斧足綱" },
+            { name: "鸚鵡螺", group: "軟體動物門-頭足綱" }, { name: "菊石", group: "軟體動物門-頭足綱" }, { name: "章魚", group: "軟體動物門-頭足綱" }, { name: "烏賊", group: "軟體動物門-頭足綱" },
+            { name: "蚯蚓", group: "環節動物門" }, { name: "水蛭", group: "環節動物門" }, { name: "沙蠶", group: "環節動物門" },
+            { name: "蝦", group: "節肢動物門" }, { name: "蟹", group: "節肢動物門" }, { name: "蠍子", group: "節肢動物門" }, { name: "蜘蛛", group: "節肢動物門" }, { name: "蜈蚣", group: "節肢動物門" }, { name: "馬陸", group: "節肢動物門" },
+            { name: "海星", group: "棘皮動物門" }, { name: "海百合", group: "棘皮動物門" }, { name: "海參", group: "棘皮動物門" }, { name: "海膽", group: "棘皮動物門" }
+        ];
+
+        let quizList = [];
+        let currentIndex = 0;
+        let correctCount = 0;
+        let totalAnswered = 0;
+        let combo = 0;
+
+        // 新增功能變數：時間核心模組
+        let startTime = 0;
+        let elapsedMs = 0; 
+        let timerInterval = null;
+        let penaltyMs = 0; // 累計被加秒的時間
+
+        // 初始化與讀取最高紀錄歷史存檔
+        function initGame() {
+            quizList = [...database].sort(() => Math.random() - 0.5);
+            currentIndex = 0;
+            correctCount = 0;
+            totalAnswered = 0;
+            combo = 0;
+            penaltyMs = 0;
+            elapsedMs = 0;
+
+            document.getElementById("total-count").innerText = quizList.length;
+            displayBestRecord();
+            updateStats();
+            showQuestion();
+            
+            document.getElementById("summary").style.display = "none";
+            document.getElementById("feedback").innerText = "=== 系統就緒，點擊任一按鈕即啟動計時 ===";
+            document.getElementById("feedback").className = "";
+            
+            // 重置計時器顯示
+            clearInterval(timerInterval);
+            timerInterval = null;
+            document.getElementById("timer-clock").innerText = "00:00.0";
+        }
+
+        // 啟動精密微秒計時器
+        function startTimer() {
+            startTime = Date.now();
+            timerInterval = setInterval(() => {
+                let now = Date.now();
+                elapsedMs = (now - startTime) + penaltyMs;
+                document.getElementById("timer-clock").innerText = formatTime(elapsedMs);
+            }, 100);
+        }
+
+        // 時間格式轉換器 (將毫秒轉化為 00:00.0 格式)
+        function formatTime(ms) {
+            let totalSeconds = Math.floor(ms / 1000);
+            let minutes = Math.floor(totalSeconds / 60);
+            let seconds = totalSeconds % 60;
+            let tenths = Math.floor((ms % 1000) / 100);
+
+            let minStr = minutes < 10 ? "0" + minutes : minutes;
+            let secStr = seconds < 10 ? "0" + seconds : seconds;
+            return `${minStr}:${secStr}.${tenths}`;
+        }
+
+        // 讀取並渲染本地端歷史最高紀錄
+        function displayBestRecord() {
+            let localRecord = localStorage.getItem("bio_best_time_record");
+            if (localRecord) {
+                document.getElementById("best-record").innerText = formatTime(parseInt(localRecord));
+            } else {
+                document.getElementById("best-record").innerText = "--:--.-";
+            }
+        }
+
+        // 顯示下一題
+        function showQuestion() {
+            if (currentIndex < quizList.length) {
+                document.getElementById("creature-name").innerText = quizList[currentIndex].name;
+                document.getElementById("current-index").innerText = currentIndex + 1;
+            } else {
+                endGame();
+            }
+        }
+
+        // 判定與答錯加時模組 (+10秒)
+        function checkAnswer(selectedGroup) {
+            if (currentIndex >= quizList.length) return;
+
+            // 玩家點擊第一個按鈕時，自動無縫點火啟動計時器
+            if (!timerInterval) {
+                startTimer();
+            }
+
+            const correctAnswer = quizList[currentIndex].group;
+            const feedbackEl = document.getElementById("feedback");
+            const timerBoxEl = document.getElementById("timer-display-box");
+            totalAnswered++;
+
+            if (selectedGroup === correctAnswer) {
+                correctCount++;
+                combo++;
+                feedbackEl.innerText = `✓ 正確：[${quizList[currentIndex].name}] 屬於 ${correctAnswer}`;
+                feedbackEl.className = "success";
+            } else {
+                combo = 0;
+                // 新增功能核心：答錯一題立刻補加10秒懲罰時間
+                penaltyMs += 10000; 
+                elapsedMs += 10000; // 讓當前時間體感同步暴增
+                document.getElementById("timer-clock").innerText = formatTime(elapsedMs);
+                
+                // 視覺回饋：時間欄位閃爍紅光警告
+                timerBoxEl.className = "stat-box timer-box timer-penalty";
+                setTimeout(() => {
+                    timerBoxEl.className = "stat-box timer-box";
+                }, 400);
+
+                feedbackEl.innerText = `⚡ 答錯加時+10秒！[${quizList[currentIndex].name}] 應為 ${correctAnswer}`;
+                feedbackEl.className = "danger";
+            }
+
+            currentIndex++;
+            updateStats();
+            showQuestion(); // 0秒零延遲換題
+        }
+
+        // 更新看板數據
+        function updateStats() {
+            document.getElementById("combo").innerText = combo;
+            const accuracy = totalAnswered === 0 ? 100 : Math.round((correctCount / totalAnswered) * 100);
+            document.getElementById("accuracy").innerText = accuracy;
+        }
+
+        // 終端結算與最高紀錄判定儲存
+        function endGame() {
+            clearInterval(timerInterval); // 扣下扳機，中止時間
+            
+            const overlayEl = document.getElementById("summary");
+            const titleEl = document.getElementById("summary-title");
+            const scoreEl = document.getElementById("final-score");
+            overlayEl.style.display = "flex";
+            
+            const accuracy = Math.round((correctCount / totalAnswered) * 100);
+            let finalTimeFormatted = formatTime(elapsedMs);
+            
+            // 最高紀錄比對邏輯 (越短越好，但答錯爆加時間也會算進去)
+            let previousRecord = localStorage.getItem("bio_best_time_record");
+            let isNewRecord = false;
+
+            if (!previousRecord || elapsedMs < parseInt(previousRecord)) {
+                localStorage.setItem("bio_best_time_record", elapsedMs);
+                isNewRecord = true;
+            }
+
+            if (isNewRecord) {
+                titleEl.innerText = "⚡ 突破極限・新紀錄達成 ⚡";
+                titleEl.style.color = "var(--neon-green)";
+                scoreEl.innerHTML = `
+                    <span style="color:#39ff14; font-weight:bold; font-size:22px;">恭喜刷新地表最快通關紀錄！</span><br><br>
+                    最終作答時間：<span style="color:#39ff14; font-weight:bold;">${finalTimeFormatted}</span> (含加時)<br>
+                    系統識別總數：${totalAnswered} 題<br>
+                    精準無誤判定：${correctCount} 題<br>
+                    終端核心準確率：${accuracy}%
+                `;
+            } else {
+                titleEl.innerText = "系統分析完成";
+                titleEl.style.color = "#ffffff";
+                scoreEl.innerHTML = `
+                    本次作答時間：<span style="color:#ffffff; font-weight:bold;">${finalTimeFormatted}</span> (含加時)<br>
+                    歷史最高紀錄：<span style="color:#00f0ff; font-weight:bold;">${formatTime(parseInt(previousRecord))}</span><br>
+                    系統識別總數：${totalAnswered} 題<br>
+                    精準無誤判定：${correctCount} 題<br>
+                    終端核心準確率：${accuracy}%
+                `;
+            }
+        }
+
+        function resetGame() {
+            initGame();
+        }
+
+        // 網頁載入時自動部署系統
+        window.onload = initGame;
+    </script>
+</body>
+</html>
